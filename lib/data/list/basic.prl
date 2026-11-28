@@ -1,0 +1,26 @@
+/*
+ * Copyright (c) 2026 Bruno Bentzen. All rights reserved.
+ * Released under the Apache License 2.0 (see "License");
+ * Author: Bruno Bentzen
+ */
+
+universe ℓ
+
+/* The type of lists over a type */
+
+inductive list (A : type ℓ) : type ℓ :=
+| nil : list A
+| cons : A → list A → list A
+
+/* some basic operations on lists */
+
+def concat (A : type ℓ) : list A → list A → list A :=
+λ xs ys, listrec A (λ _, list A) ys (λ y _ rec, cons A y rec) xs
+
+def singleton (A : type ℓ) (x : A) : list A :=
+cons A x (nil A)
+
+/* Pearl still can't properly infer the type of concat and singleton */
+
+def rev {A : type ℓ} (xs : list A) : list A :=
+listrec A (λ _, list A) (nil A) (λ y _ rec, concat A rec (singleton A y)) xs
