@@ -64,9 +64,10 @@ let reduce_recursor rec_spec args =
         | Some c_spec ->
             (* Strip the type family indices in constructor *)
             let actual_c_args =
-              if List.length c_args > rec_spec.num_indices then
+              if List.length c_args >= rec_spec.num_indices then
                 snd (Base.List.split_n c_args rec_spec.num_indices)
-              else c_args
+              else 
+                failwith ("The constructor " ^ Pretty.printf head ^ " takes less arguments than its expected arity.")
             in
             (* Return the position of the constructor corresponding to c_name *)
             let ith = match find_constructor_position c_name rec_spec.constructors with
@@ -77,8 +78,9 @@ let reduce_recursor rec_spec args =
             
             (* Substitute constructor arguments and build IHs *)
             let reduced_args =
-              (* TODO: Catch exceptions when lengths don't match *)
-              List.fold_right2
+              (* Catch exceptions when lengths don't match *)
+              let helper () = 
+                List.fold_right2
                 (fun arg is_rec acc ->
                   if is_rec then
                     (* Generate recursive call: rec_name indices motive minors params arg *)
@@ -93,15 +95,17 @@ let reduce_recursor rec_spec args =
                 actual_c_args
                 c_spec.c_rec_args
                 []
+              in 
+              try helper () with
+              | Invalid_argument _ -> 
+                failwith ("The constructor " ^ Pretty.printf head ^ " takes more arguments than its expected arity.")
             in
             let step = build_app minor_i reduced_args in
             Some (build_app step extra_args)
         | None -> None)
     | _ -> None
 
-(* Weak head reduction: note that we dliberately never reduce i and j in 
-   coercions and compositions either since users can only input atoms in 
-   the raw syntax *)
+(* Weak head reduction *)
 
 let rec reduce = function
   | App (e1, e2) -> 
